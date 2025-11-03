@@ -23,7 +23,7 @@ Notes:
 ## Build & Smoke Test (M0)
 
 ```bash
-./tools/run-qemu.sh | python3 ./tools/uart-expect.py --expect "[Noesis-OS] boot..."
+./tools/run-qemu.sh | python3 ./tools/uart-expect.py --expect "[Noesis-OS] BOOT_DELTA"
 ```
 
 Expected UART banner:
@@ -31,6 +31,7 @@ Expected UART banner:
 ```text
 [Noesis-OS] boot...
 [Noesis-OS] CNTFRQ_HZ: <freq>, CNTVCT: <ticks>
+[Noesis-OS] BOOT_DELTA: <nanoseconds>
 ```
 
 The helper prints a PASS/FAIL line and exits non-zero on failure, making it suitable for CI.
@@ -55,8 +56,8 @@ noesis-os/
 
 ## Milestones
 
-- **M0 (current)**: repository restructured, HVF boot verified, UART harness scripted.
-- **Next (M1)**: expose `now_ns()`/`sleep_until()`, tickless idle, host timer sanity tests.
+- **M1** – Timer API with `now_ns()`/`sleep_for_ms()`, boot-time delta logging, tickless idle loop, host-side property tests for time math.
+- **M0** – Repository restructured, HVF boot verified, UART harness scripted.
 
 A running CHANGELOG is maintained below.
 
@@ -72,6 +73,10 @@ A running CHANGELOG is maintained below.
 - `tools/run-qemu-debug.sh` – same but paused with a GDB stub.
 - `tools/mkimg.sh` – create raw disk images (future virtio-blk support).
 - `tools/uart-expect.py` – stream parser for acceptance checks.
+
+## Tests
+
+- Host-side timer math: `cargo test -p noesis-host-tests`
 
 ## CHANGELOG
 

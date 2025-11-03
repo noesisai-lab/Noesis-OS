@@ -13,3 +13,4 @@ name = "noesis-kernel"
 path = "src/bin/noesis.rs"
 
 [dependencies]
+noesis-common = { path = "../common" }

@@ -1,5 +1,6 @@
 [workspace]
 members = [
+    "common",
     "kernel",
     "rt",
     "apps/infer-daemon",
@@ -10,6 +11,7 @@ default-members = [
     "host-tests",
     "rt",
     "apps/infer-daemon",
+    "common",
 ]
 
 [profile.release]

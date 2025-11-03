@@ -22,10 +22,14 @@ pub fn kernel_entry() -> ! {
 
     uart::puts("\n[Noesis-OS] boot...\n");
 
-    let snapshot = timer::read_time_snapshot();
-    timer::log_snapshot(&snapshot);
+    let boot_t0 = timer::read_time_snapshot();
+    timer::log_snapshot(&boot_t0);
 
-    aarch64::idle_forever();
+    timer::sleep_for_ms(1);
+    let boot_t1 = timer::read_time_snapshot();
+    timer::log_delta("BOOT_DELTA", &boot_t0, &boot_t1);
+
+    timer::tickless_idle();
 }
 
 /// Shared panic path so other crates can reuse the kernel's UART.

@@ -2,3 +2,4 @@ target/
 qemu.log
 *.img
 .DS_Store
+host-tests/proptest-regressions/
