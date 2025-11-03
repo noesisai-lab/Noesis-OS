@@ -1,5 +1,40 @@
 #![no_std]
 
-pub mod entry;
+pub mod arch;
+pub mod mmu;
 pub mod uart;
 pub mod timer;
+pub mod sched;
+pub mod queue;
+pub mod region;
+pub mod syscall;
+pub mod net_virtio;
+pub mod blk_virtio;
+pub mod trace;
+
+use arch::aarch64;
+use crate::timer::TimeSnapshot;
+
+/// Core kernel entry invoked from the architecture bootstrap.
+pub fn kernel_entry() -> ! {
+    unsafe { aarch64::clear_bss(); }
+    uart::init();
+
+    uart::puts("\n[Noesis-OS] boot...\n");
+
+    let snapshot = timer::read_time_snapshot();
+    timer::log_snapshot(&snapshot);
+
+    aarch64::idle_forever();
+}
+
+/// Shared panic path so other crates can reuse the kernel's UART.
+pub fn panic_handler() -> ! {
+    uart::puts("[Noesis-OS] panic!\n");
+    aarch64::idle_forever();
+}
+
+/// Simple boot-time telemetry snapshot structure that can be shared with tests.
+pub fn boot_snapshot() -> TimeSnapshot {
+    timer::read_time_snapshot()
+}

@@ -1,4 +1,4 @@
 target/
 qemu.log
-none
+*.img
 .DS_Store

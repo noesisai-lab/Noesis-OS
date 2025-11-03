@@ -3,4 +3,13 @@ name = "noesis-kernel"
 version = "0.1.0"
 edition = "2021"
 
+[lib]
+name = "noesis_kernel"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[[bin]]
+name = "noesis-kernel"
+path = "src/bin/noesis.rs"
+
 [dependencies]

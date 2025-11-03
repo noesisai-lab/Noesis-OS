@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 // QEMU "virt" PL011 UART base MMIO
 const PL011_BASE: usize = 0x0900_0000;
 const DR: usize  = 0x00;
@@ -5,25 +7,29 @@ const FR: usize  = 0x18;
 const TXFF: u32  = 1 << 5;
 
 #[inline(always)]
-unsafe fn mmio32(off: usize) -> *mut u32 { (PL011_BASE + off) as *mut u32 }
-
-pub unsafe fn init() {
-    // QEMU defaults are fine; keep minimal
+unsafe fn mmio32(off: usize) -> *mut u32 {
+    (PL011_BASE + off) as *mut u32
 }
 
-pub unsafe fn putc(c: u8) {
-    while core::ptr::read_volatile(mmio32(FR)) & TXFF != 0 {}
-    core::ptr::write_volatile(mmio32(DR), c as u32);
+pub fn init() {
+    // QEMU defaults are ready-to-use; keep hook for future configuration.
 }
 
-pub unsafe fn puts(s: &str) {
+pub fn putc(c: u8) {
+    unsafe {
+        while core::ptr::read_volatile(mmio32(FR)) & TXFF != 0 {}
+        core::ptr::write_volatile(mmio32(DR), c as u32);
+    }
+}
+
+pub fn puts(s: &str) {
     for b in s.bytes() {
         if b == b'\n' { putc(b'\r'); }
         putc(b);
     }
 }
 
-pub unsafe fn put_u64(mut v: u64) {
+pub fn put_u64(mut v: u64) {
     // Minimal decimal print
     let mut buf = [0u8; 20];
     let mut i = 0;

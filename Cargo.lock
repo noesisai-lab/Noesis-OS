@@ -3,5 +3,23 @@
 version = 4
 
 [[package]]
+name = "infer-daemon"
+version = "0.1.0"
+dependencies = [
+ "noesis-rt",
+]
+
+[[package]]
+name = "noesis-host-tests"
+version = "0.1.0"
+
+[[package]]
 name = "noesis-kernel"
 version = "0.1.0"
+
+[[package]]
+name = "noesis-rt"
+version = "0.1.0"
+dependencies = [
+ "noesis-kernel",
+]

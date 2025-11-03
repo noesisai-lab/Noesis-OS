@@ -1,10 +1,8 @@
 # Noesis-OS
 
-Noesis-OS is a tiny ARM64 bare-metal kernel skeleton built for real-time AI inference pipelines and massive parallel compute on Apple Silicon. The design keeps the trusted computing base minimal so we can layer in a six-syscall microkernel, zero-copy queues, and real-time scheduling without legacy baggage.
+Noesis-OS is a minimal ARM64 bare-metal microkernel designed to deliver real-time AI inference and massive parallel compute on modern Apple Silicon hosts. The system keeps the trusted computing base lean while paving the way for six microkernel syscalls, zero-copy messaging, typed regions, mixed RT/BE scheduling, and a tiny pipeline runtime.
 
-## macOS Environment Setup (Apple Silicon)
-
-Run these commands on a clean macOS system (Apple Silicon):
+## Host Environment (macOS Apple Silicon)
 
 ```bash
 brew update
@@ -13,39 +11,68 @@ brew install qemu llvm cmake ninja
 
 ```bash
 /bin/bash -c "$(curl -fsSL https://sh.rustup.rs)" -s -- -y
-source $HOME/.cargo/env
+source "$HOME/.cargo/env"
 rustup default stable
 rustup target add aarch64-unknown-none
 ```
 
 Notes:
-- QEMU runs with `-accel hvf` to leverage the Apple Hypervisor Framework.
-- We skip UEFI/bootloaders; QEMU loads the binary directly and jumps to `_start` at `0x40000000`.
+- QEMU uses the Hypervisor Framework via `-accel hvf` for near-native boot speed.
+- The kernel is loaded directly (no UEFI/bootloader). QEMU jumps to `_start` at `0x4000_0000`.
 
-## Build & Run
+## Build & Smoke Test (M0)
 
 ```bash
-tools/run-qemu.sh
+./tools/run-qemu.sh | python3 ./tools/uart-expect.py --expect "[Noesis-OS] boot..."
 ```
 
-## Expected Output
+Expected UART banner:
 
 ```text
 [Noesis-OS] boot...
-[Noesis-OS] CNTFRQ_HZ: <number>, CNTVCT: <ticks>
+[Noesis-OS] CNTFRQ_HZ: <freq>, CNTVCT: <ticks>
 ```
 
-## Architecture
+The helper prints a PASS/FAIL line and exits non-zero on failure, making it suitable for CI.
 
-- Tiny TCB: a single Rust crate with a handoff from assembly `_start` into `kmain`, zeroing `.bss`, initializing PL011 UART, and sampling architectural timers.
-- Predictable latency: no dynamic allocation or scheduler yet; CPU idles with `wfe` ready for deterministic wakeups when timers/interrupts arrive.
-- Zero-copy mindset: memory layout and typed regions will remain under explicit control to support future lock-free queues and shared pipeline buffers without copies.
+## Repository Layout
 
-## Roadmap
+```
+noesis-os/
+├── .cargo/                # Cross-compilation config for aarch64 bare metal
+├── apps/
+│   └── infer-daemon/      # (stub) future user-space pipeline daemon
+├── host-tests/            # std-enabled property/unit tests (queues, allocators, ...)
+├── kernel/                # microkernel crate (no_std)
+│   ├── src/arch/          # architecture-specific support
+│   ├── src/blk_virtio.rs  # virtio-blk driver (stub)
+│   ├── src/net_virtio.rs  # virtio-net driver (stub)
+│   └── ...
+├── rt/                    # (stub) runtime crate for jobs/pipelines
+├── tools/                 # automation and harness scripts
+└── README.md
+```
 
-- Add SPSC ring queue (lock-free) in `kernel/`.
-- Add basic EDF (RT) and RR (BE) schedulers.
-- Introduce region allocator (bump + slab).
-- Add `tools/bench` to report p50/p99 for a synthetic pipeline.
-- (Later) Virtio-blk to load a model blob; virtio-net or SLIRP for a UDP gateway.
-- (Later) MicroVM image to run on Linux/KVM.
+## Milestones
+
+- **M0 (current)**: repository restructured, HVF boot verified, UART harness scripted.
+- **Next (M1)**: expose `now_ns()`/`sleep_until()`, tickless idle, host timer sanity tests.
+
+A running CHANGELOG is maintained below.
+
+## Troubleshooting
+
+- `qemu-system-aarch64: command not found` – ensure Homebrew QEMU is installed and `PATH` includes `/opt/homebrew/bin`.
+- `HVF does not support providing Virtualization extensions` – remove `virtualization=on` from the machine string (already done in scripts).
+- Need interactive debug: `./tools/run-qemu-debug.sh` exposes a GDB stub on `tcp::1234` and waits in reset with `-S`.
+
+## Tools
+
+- `tools/run-qemu.sh` – build & launch the kernel under HVF.
+- `tools/run-qemu-debug.sh` – same but paused with a GDB stub.
+- `tools/mkimg.sh` – create raw disk images (future virtio-blk support).
+- `tools/uart-expect.py` – stream parser for acceptance checks.
+
+## CHANGELOG
+
+- **M0** – Restructured into multi-crate workspace, added UART expect harness, verified HVF boot banner.

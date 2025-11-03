@@ -1,6 +1,16 @@
 [workspace]
-members = ["kernel"]
+members = [
+    "kernel",
+    "rt",
+    "apps/infer-daemon",
+    "host-tests",
+]
 resolver = "2"
+default-members = [
+    "host-tests",
+    "rt",
+    "apps/infer-daemon",
+]
 
 [profile.release]
 lto = true

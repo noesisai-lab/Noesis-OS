@@ -1,0 +1,13 @@
+[package]
+name = "infer-daemon"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "infer_daemon"
+path = "src/lib.rs"
+crate-type = ["rlib"]
+
+[dependencies]
+noesis-rt = { path = "../../rt" }
