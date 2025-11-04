@@ -1,4 +1,5 @@
 #![allow(dead_code)]
+#![allow(static_mut_refs)]
 
 use core::sync::atomic::{AtomicBool, Ordering};
 
@@ -28,6 +29,7 @@ const MMIO_STATUS_DRIVER_OK: u32 = 4;
 const QUEUE_SIZE: usize = 8;
 
 #[repr(C)]
+#[derive(Copy, Clone)]
 struct VirtqDesc {
     addr: u64,
     len: u32,

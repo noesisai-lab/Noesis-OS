@@ -63,6 +63,7 @@ noesis-os/
 - **M6** – Virtio-blk driver skeleton + raw image tooling (payload embedding, DMA rings).
 - **M7** – Virtio-net queue provisioning and UDP harness tooling.
 - **M8** – Telemetry counters + ring trace buffer with UART dump helpers.
+- **M9** – Packaging scripts for KVM microVM (build + run helpers).
 - **M1** – Timer API with `now_ns()`/`sleep_for_ms()`, boot-time delta logging, tickless idle loop, host-side property tests for time math.
 - **M0** – Repository restructured, HVF boot verified, UART harness scripted.
 
@@ -82,6 +83,8 @@ A running CHANGELOG is maintained below.
 - `tools/mkimg.sh` – create raw disk images, optional payload embedding for virtio-blk tests.
 - `tools/uart-expect.py` – stream parser for acceptance checks.
 - `tools/send-udp.py` – send UDP payloads to a virtio-net guest (test harness).
+- `tools/build-microvm.sh` – package kernel/disk assets into `dist/` for microVM runs.
+- `tools/run-kvm.sh` – launch Noesis-OS under QEMU/KVM on Linux hosts (requires privileges).
 
 ## Tests
 
@@ -91,6 +94,18 @@ A running CHANGELOG is maintained below.
   ```bash
   ./tools/smoke.py --timeout 20
   ```
+
+## Packaging & MicroVM
+
+```bash
+./tools/build-microvm.sh
+```
+
+Artifacts land in `dist/`. On a Linux/KVM host:
+
+```bash
+./tools/run-kvm.sh
+```
 
 ## CHANGELOG
 

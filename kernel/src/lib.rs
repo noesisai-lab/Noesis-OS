@@ -15,8 +15,6 @@ pub mod trace;
 
 use arch::aarch64;
 use crate::timer::TimeSnapshot;
-use crate::blk_virtio;
-use crate::net_virtio;
 
 /// Core kernel entry invoked from the architecture bootstrap.
 pub fn kernel_entry() -> ! {

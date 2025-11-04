@@ -1,6 +1,6 @@
 #![allow(dead_code)]
+#![allow(static_mut_refs)]
 
-use core::mem::MaybeUninit;
 use core::sync::atomic::{fence, Ordering};
 
 const VIRTIO_MMIO_BASE: usize = 0x1000_1000;
