@@ -15,6 +15,7 @@ pub mod trace;
 
 use arch::aarch64;
 use crate::timer::TimeSnapshot;
+use crate::blk_virtio;
 
 /// Core kernel entry invoked from the architecture bootstrap.
 pub fn kernel_entry() -> ! {
@@ -38,6 +39,14 @@ pub fn kernel_entry() -> ! {
 
     if !crate::queue::boot_selftest() {
         panic_handler();
+    }
+
+    unsafe {
+        if let Err(e) = blk_virtio::init() {
+            uart::puts("[Noesis-OS] virtio-blk init failed: ");
+            uart::put_u64(e as u64);
+            uart::puts("\n");
+        }
     }
 
     timer::tickless_idle();
