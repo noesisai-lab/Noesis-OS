@@ -56,6 +56,7 @@ noesis-os/
 
 ## Milestones
 
+- **M2** – Lock-free SPSC/SPMC queues, typed region arenas, host-side queue/region tests, in-VM queue+region self-tests (checksum + region probe).
 - **M1** – Timer API with `now_ns()`/`sleep_for_ms()`, boot-time delta logging, tickless idle loop, host-side property tests for time math.
 - **M0** – Repository restructured, HVF boot verified, UART harness scripted.
 
@@ -76,8 +77,15 @@ A running CHANGELOG is maintained below.
 
 ## Tests
 
-- Host-side timer math: `cargo test -p noesis-host-tests`
+- Host-side timer + queue + region math: `cargo test -p noesis-host-tests`
+- Full HVF smoke (includes queue/region self-tests):
+
+  ```bash
+  ./tools/smoke.py --timeout 20
+  ```
 
 ## CHANGELOG
 
+- **M2** – SPSC/SPMC queues with 100k-roundtrip self-test, typed region arenas with boot probe, host queue/region tests.
+- **M1** – Timer API (`now_ns`, `sleep_for_ms`), boot delta logging, tickless idle, host timer property tests.
 - **M0** – Restructured into multi-crate workspace, added UART expect harness, verified HVF boot banner.

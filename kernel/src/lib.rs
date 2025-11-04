@@ -29,6 +29,14 @@ pub fn kernel_entry() -> ! {
     let boot_t1 = timer::read_time_snapshot();
     timer::log_delta("BOOT_DELTA", &boot_t0, &boot_t1);
 
+    if !crate::queue::boot_selftest() {
+        panic_handler();
+    }
+
+    if !crate::region::boot_selftest() {
+        panic_handler();
+    }
+
     timer::tickless_idle();
 }
 
