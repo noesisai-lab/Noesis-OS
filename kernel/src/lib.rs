@@ -1,6 +1,7 @@
 #![no_std]
 
 pub mod arch;
+pub mod actor;
 pub mod mmu;
 pub mod uart;
 pub mod timer;
@@ -29,11 +30,13 @@ pub fn kernel_entry() -> ! {
     let boot_t1 = timer::read_time_snapshot();
     timer::log_delta("BOOT_DELTA", &boot_t0, &boot_t1);
 
-    if !crate::queue::boot_selftest() {
+    if !crate::region::boot_selftest() {
         panic_handler();
     }
 
-    if !crate::region::boot_selftest() {
+    sched::boot_selftest();
+
+    if !crate::queue::boot_selftest() {
         panic_handler();
     }
 

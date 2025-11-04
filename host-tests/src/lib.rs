@@ -8,6 +8,7 @@ pub fn sanity_check() -> bool {
 mod tests {
     use noesis_common::queue::{QueueError, QueueStorage, SpmcQueue, SpscQueue};
     use noesis_common::region::{RegionArena, RegionClass};
+    use noesis_common::sched::{Class, Scheduler, Task};
     use noesis_common::time::{ns_to_ticks, ticks_to_ns};
     use proptest::prelude::*;
 
@@ -96,5 +97,56 @@ mod tests {
         let b = arena.alloc(256, 64).expect("alloc b");
         assert!(a.ptr != b.ptr);
         assert!(b.ptr as usize >= a.ptr as usize + a.len);
+    }
+
+    #[test]
+    fn edf_orders_by_deadline() {
+        let mut sched: Scheduler<8, 4> = Scheduler::new();
+        for (id, deadline) in [(1, 30), (2, 10), (3, 20), (4, 5)] {
+            sched
+                .enqueue_rt(Task {
+                    id,
+                    class: Class::RealTime,
+                    deadline_ns: deadline,
+                    timeslice_ns: 1,
+                    sequence: 0,
+                })
+                .unwrap();
+        }
+
+        let mut order = Vec::new();
+        while let Some(decision) = sched.dequeue() {
+            order.push(decision.task.id);
+        }
+        assert_eq!(order, vec![4, 2, 3, 1]);
+    }
+
+    #[test]
+    fn rr_round_robin_sequence() {
+        let mut sched: Scheduler<4, 8> = Scheduler::new();
+        for id in 10..13 {
+            sched
+                .enqueue_be(Task {
+                    id,
+                    class: Class::BestEffort,
+                    deadline_ns: 0,
+                    timeslice_ns: 1,
+                    sequence: 0,
+                })
+                .unwrap();
+        }
+
+        let mut order = Vec::new();
+        for i in 0..3 {
+            let decision = sched.dequeue().unwrap();
+            order.push(decision.task.id);
+            let requeue = i < 2;
+            if requeue {
+                sched.requeue_be(decision.task).unwrap();
+            }
+        }
+        assert_eq!(order, vec![10, 11, 12]);
+        let next = sched.dequeue().unwrap();
+        assert_eq!(next.task.id, 10);
     }
 }
