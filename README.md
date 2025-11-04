@@ -61,6 +61,7 @@ noesis-os/
 - **M4** – Syscall ABI skeleton, region alloc free path, user-mode shim in `apps/infer-daemon`.
 - **M5** – Runtime crate with lock-free pipeline registry, CPU step primitives, unit tests.
 - **M6** – Virtio-blk driver skeleton + raw image tooling (payload embedding, DMA rings).
+- **M7** – Virtio-net queue provisioning and UDP harness tooling.
 - **M1** – Timer API with `now_ns()`/`sleep_for_ms()`, boot-time delta logging, tickless idle loop, host-side property tests for time math.
 - **M0** – Repository restructured, HVF boot verified, UART harness scripted.
 
@@ -79,6 +80,7 @@ A running CHANGELOG is maintained below.
 - `tools/mkimg.sh` – create raw disk images (future virtio-blk support).
 - `tools/mkimg.sh` – create raw disk images, optional payload embedding for virtio-blk tests.
 - `tools/uart-expect.py` – stream parser for acceptance checks.
+- `tools/send-udp.py` – send UDP payloads to a virtio-net guest (test harness).
 
 ## Tests
 
