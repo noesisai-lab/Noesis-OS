@@ -62,6 +62,7 @@ noesis-os/
 - **M5** – Runtime crate with lock-free pipeline registry, CPU step primitives, unit tests.
 - **M6** – Virtio-blk driver skeleton + raw image tooling (payload embedding, DMA rings).
 - **M7** – Virtio-net queue provisioning and UDP harness tooling.
+- **M8** – Telemetry counters + ring trace buffer with UART dump helpers.
 - **M1** – Timer API with `now_ns()`/`sleep_for_ms()`, boot-time delta logging, tickless idle loop, host-side property tests for time math.
 - **M0** – Repository restructured, HVF boot verified, UART harness scripted.
 

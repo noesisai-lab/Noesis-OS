@@ -3,6 +3,7 @@
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use noesis_common::region::{RegionArena, RegionClass, RegionHandle};
+use crate::trace;
 use crate::uart;
 
 const DDR_BYTES: usize = 1 * 1024 * 1024; // 1 MiB
@@ -55,7 +56,9 @@ fn arena_for(class: RegionClass) -> &'static RegionArena {
 }
 
 pub fn alloc(bytes: usize, class: RegionClass, align: usize) -> Option<RegionHandle> {
-    arena_for(class).alloc(bytes, align.max(64))
+    let handle = arena_for(class).alloc(bytes, align.max(64))?;
+    trace::inc_region_alloc(bytes);
+    Some(handle)
 }
 
 pub fn free(_handle: RegionHandle) {

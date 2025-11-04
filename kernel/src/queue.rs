@@ -18,6 +18,7 @@ pub fn boot_selftest() -> bool {
                 slot[..8].copy_from_slice(&(i as u64).to_le_bytes());
             })
             .expect("queue full during selftest");
+        trace::inc_queue_enq();
 
         consumer
             .try_dequeue(|slot| {
@@ -26,6 +27,7 @@ pub fn boot_selftest() -> bool {
                 checksum = checksum.wrapping_add(u64::from_le_bytes(arr));
             })
             .expect("queue empty during selftest");
+        trace::inc_queue_deq();
     }
 
     crate::uart::puts("[Noesis-OS] QUEUE_SELFTEST checksum: ");
@@ -41,3 +43,4 @@ pub fn boot_selftest() -> bool {
         false
     }
 }
+use crate::trace;
