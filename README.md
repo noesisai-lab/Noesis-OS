@@ -1,114 +1,110 @@
 # Noesis-OS
 
-Noesis-OS is a minimal ARM64 bare-metal microkernel designed to deliver real-time AI inference and massive parallel compute on modern Apple Silicon hosts. The system keeps the trusted computing base lean while paving the way for six microkernel syscalls, zero-copy messaging, typed regions, mixed RT/BE scheduling, and a tiny pipeline runtime.
+Noesis-OS è un microkernel bare-metal ARM64 pensato per inference in tempo reale e carichi massivi di calcolo parallelo su dispositivi edge e microVM. La codebase, scritta in Rust `no_std`, privilegia un Trusted Computing Base minimale, IPC zero-copy e telemetria a bassa latenza così da mettere l’hardware a disposizione diretta dei workload AI.
 
-## Host Environment (macOS Apple Silicon)
+## Caratteristiche principali
+
+- **Boot immediato su QEMU/HVF**: linker script personalizzato, bootstrap Assembly (`start.S`) e stack statica.
+- **Timer & telemetria**: lettura CNTFRQ/CNTVCT, `now_ns()/sleep_until()`, trace ring buffer e contatori atomici per code/regioni.
+- **IPC lock-free**: code SPSC e SPMC padroneggiano l’ownership dei buffer, ready per integrazione zero-copy.
+- **Scheduler ibrido**: EDF per attori real-time e RR per best-effort, con API già esposte per lifecycle esteso.
+- **Runtime pipeline**: registro di pipeline fino a 8 step, step CPU (es. `step_add_u8`) e unit test ospitati in `rt/`.
+- **Driver virtio**: scaffolding blk/net (setup queue e DMA descriptors) per portare modello e rete dentro la VM.
+- **Packaging microVM**: script per produrre immagine raw e lanciare il kernel sotto KVM su host Linux.
+
+## Requisiti & setup rapido (macOS Apple Silicon)
 
 ```bash
-brew update
-brew install qemu llvm cmake ninja
-```
-
-```bash
+brew update && brew install qemu llvm cmake ninja
 /bin/bash -c "$(curl -fsSL https://sh.rustup.rs)" -s -- -y
 source "$HOME/.cargo/env"
 rustup default stable
 rustup target add aarch64-unknown-none
 ```
 
-Notes:
-- QEMU uses the Hypervisor Framework via `-accel hvf` for near-native boot speed.
-- The kernel is loaded directly (no UEFI/bootloader). QEMU jumps to `_start` at `0x4000_0000`.
+## Build, test e smoke end-to-end
 
-## Build & Smoke Test (M0)
+Test host-side (unit/property):
 
 ```bash
-./tools/run-qemu.sh | python3 ./tools/uart-expect.py --expect "[Noesis-OS] BOOT_DELTA"
+cargo test -p noesis-host-tests
+cargo test -p noesis-rt
 ```
 
-Expected UART banner:
+Smoke HVF (UART banner + self-test code/region):
+
+```bash
+./tools/smoke.py --timeout 20
+```
+
+Output atteso:
 
 ```text
 [Noesis-OS] boot...
 [Noesis-OS] CNTFRQ_HZ: <freq>, CNTVCT: <ticks>
 [Noesis-OS] BOOT_DELTA: <nanoseconds>
+[Noesis-OS] QUEUE_SELFTEST PASS
 ```
 
-The helper prints a PASS/FAIL line and exits non-zero on failure, making it suitable for CI.
-
-## Repository Layout
-
-```
-noesis-os/
-├── .cargo/                # Cross-compilation config for aarch64 bare metal
-├── apps/
-│   └── infer-daemon/      # (stub) future user-space pipeline daemon
-├── host-tests/            # std-enabled property/unit tests (queues, allocators, ...)
-├── kernel/                # microkernel crate (no_std)
-│   ├── src/arch/          # architecture-specific support
-│   ├── src/blk_virtio.rs  # virtio-blk driver (stub)
-│   ├── src/net_virtio.rs  # virtio-net driver (stub)
-│   └── ...
-├── rt/                    # (stub) runtime crate for jobs/pipelines
-├── tools/                 # automation and harness scripts
-└── README.md
-```
-
-## Milestones
-
-- **M2** – Lock-free SPSC/SPMC queues, typed region arenas, host-side queue/region tests, in-VM queue+region self-tests (checksum + region probe).
-- **M3** – EDF/round-robin scheduler scaffolding with actor stubs, host validation, kernel boot scheduler smoke.
-- **M4** – Syscall ABI skeleton, region alloc free path, user-mode shim in `apps/infer-daemon`.
-- **M5** – Runtime crate with lock-free pipeline registry, CPU step primitives, unit tests.
-- **M6** – Virtio-blk driver skeleton + raw image tooling (payload embedding, DMA rings).
-- **M7** – Virtio-net queue provisioning and UDP harness tooling.
-- **M8** – Telemetry counters + ring trace buffer with UART dump helpers.
-- **M9** – Packaging scripts for KVM microVM (build + run helpers).
-- **M1** – Timer API with `now_ns()`/`sleep_for_ms()`, boot-time delta logging, tickless idle loop, host-side property tests for time math.
-- **M0** – Repository restructured, HVF boot verified, UART harness scripted.
-
-A running CHANGELOG is maintained below.
-
-## Troubleshooting
-
-- `qemu-system-aarch64: command not found` – ensure Homebrew QEMU is installed and `PATH` includes `/opt/homebrew/bin`.
-- `HVF does not support providing Virtualization extensions` – remove `virtualization=on` from the machine string (already done in scripts).
-- Need interactive debug: `./tools/run-qemu-debug.sh` exposes a GDB stub on `tcp::1234` and waits in reset with `-S`.
-
-## Tools
-
-- `tools/run-qemu.sh` – build & launch the kernel under HVF.
-- `tools/run-qemu-debug.sh` – same but paused with a GDB stub.
-- `tools/mkimg.sh` – create raw disk images (future virtio-blk support).
-- `tools/mkimg.sh` – create raw disk images, optional payload embedding for virtio-blk tests.
-- `tools/uart-expect.py` – stream parser for acceptance checks.
-- `tools/send-udp.py` – send UDP payloads to a virtio-net guest (test harness).
-- `tools/build-microvm.sh` – package kernel/disk assets into `dist/` for microVM runs.
-- `tools/run-kvm.sh` – launch Noesis-OS under QEMU/KVM on Linux hosts (requires privileges).
-
-## Tests
-
-- Host-side timer + queue + region math: `cargo test -p noesis-host-tests`
-- Full HVF smoke (includes queue/region self-tests):
-
-  ```bash
-  ./tools/smoke.py --timeout 20
-  ```
-
-## Packaging & MicroVM
+MicroVM packaging (dist/):
 
 ```bash
 ./tools/build-microvm.sh
 ```
 
-Artifacts land in `dist/`. On a Linux/KVM host:
+Esecuzione su host Linux/KVM (richiede privilegi):
 
 ```bash
 ./tools/run-kvm.sh
 ```
 
-## CHANGELOG
+## Struttura del repository
 
-- **M2** – SPSC/SPMC queues with 100k-roundtrip self-test, typed region arenas with boot probe, host queue/region tests.
-- **M1** – Timer API (`now_ns`, `sleep_for_ms`), boot delta logging, tickless idle, host timer property tests.
-- **M0** – Restructured into multi-crate workspace, added UART expect harness, verified HVF boot banner.
+```
+noesis-os/
+├── kernel/          # microkernel Rust + assembly bootstrap
+│   ├── arch/        # helper specifici AArch64
+│   ├── blk_virtio.rs / net_virtio.rs
+│   ├── sched.rs / actor.rs / syscall.rs
+│   └── trace.rs     # telemetry & tracing
+├── common/          # librerie condivise (queue, regioni, scheduler)
+├── rt/              # runtime job/pipeline (no_std)
+├── apps/infer-daemon# shim userland (svc 0)
+├── host-tests/      # test std (queue, region, scheduler)
+└── tools/           # script build/run/smoke/packaging
+```
+
+## Strumenti principali
+
+- `tools/run-qemu.sh` / `tools/run-qemu-debug.sh` – boot rapido con HVF/GDB stub.
+- `tools/smoke.py` – esegue build + QEMU e verifica il banner.
+- `tools/mkimg.sh` – crea immagini raw e incorpora payload (es. modello).
+- `tools/send-udp.py` – harness per virtio-net (UDP echo/test).
+- `tools/build-microvm.sh` & `tools/run-kvm.sh` – pipeline di packaging e run su Linux/KVM.
+- `tools/uart-expect.py` – parser UART riutilizzabile in CI.
+
+## Stato del progetto / Milestones
+
+| ID  | Contenuto | Stato |
+|-----|-----------|:-----:|
+| M0  | Workspace Rust + harness HVF | ✅ |
+| M1  | Timer API (`now_ns`, `sleep_for_ms`), idle tickless | ✅ |
+| M2  | Queue SPSC/SPMC + region allocator + self-test | ✅ |
+| M3  | Scheduler EDF/RR + actor stubs | ✅ |
+| M4  | ABI syscall a 6 entry + shim userland | ✅ |
+| M5  | Runtime pipeline registry + step CPU | ✅ |
+| M6  | Virtio-blk setup + tooling immagini | ✅ |
+| M7  | Virtio-net queue provisioning + UDP harness | ✅ |
+| M8  | Telemetria counters + trace ring buffer | ✅ |
+| M9  | Packaging microVM KVM | ✅ |
+
+## Troubleshooting
+
+- `qemu-system-aarch64: command not found` → assicurarsi che Homebrew QEMU sia nel `PATH`.
+- `HVF does not support providing Virtualization extensions` → il flag `virtualization=on` è già rimosso; reinstallare QEMU se l’errore persiste.
+- Debug interattivo → `./tools/run-qemu-debug.sh` avvia QEMU in pausa con GDB stub su `tcp::1234`.
+- Per test UDP assicurarsi che il port forwarding (`hostfwd=udp::5555-:5555`) non sia occupato.
+
+## Licenza
+
+Noesis-OS è distribuito con licenza [MIT](./LICENSE).
