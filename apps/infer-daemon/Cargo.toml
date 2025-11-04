@@ -11,3 +11,4 @@ crate-type = ["rlib"]
 
 [dependencies]
 noesis-rt = { path = "../../rt" }
+noesis-common = { path = "../../common" }
