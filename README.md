@@ -58,6 +58,8 @@ noesis-os/
 
 - **M2** – Lock-free SPSC/SPMC queues, typed region arenas, host-side queue/region tests, in-VM queue+region self-tests (checksum + region probe).
 - **M3** – EDF/round-robin scheduler scaffolding with actor stubs, host validation, kernel boot scheduler smoke.
+- **M4** – Syscall ABI skeleton, region alloc free path, user-mode shim in `apps/infer-daemon`.
+- **M5** – Runtime crate with lock-free pipeline registry, CPU step primitives, unit tests.
 - **M1** – Timer API with `now_ns()`/`sleep_for_ms()`, boot-time delta logging, tickless idle loop, host-side property tests for time math.
 - **M0** – Repository restructured, HVF boot verified, UART harness scripted.
 

@@ -2,8 +2,8 @@
 
 use core::ptr::NonNull;
 
-use crate::queue;
-use crate::region::{self, RegionClass, RegionHandle};
+use crate::region;
+use noesis_common::region::RegionClass;
 use crate::sched::Scheduler;
 use crate::uart;
 
